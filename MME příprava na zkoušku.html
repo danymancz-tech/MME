@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MME příprava na zkoušku</title>
+<meta name="claude:search" content="Studijní materiál k předmětu Matematické metody v ekonometrii: lineární regrese a MNČ, Gaussova–Markovova věta, regresní diagnostika, multikolinearita, GLS, heteroskedasticita a autokorelace, logit a probit, nelineární regrese. Obsahuje vzorce, hranice testů, časté chyby, příkazy MATLABu a kartičky na procvičení. Nahoře je interaktivní graf, kde tažením bodu vidíte páku, odlehlost a Cookovu vzdálenost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE everyday study: calm, precise, a reader you trust before an exam
+   IDEA a well-set course reader (skripta) with boxed formulas and margin notes, plus a lab bench to poke at
+   PICTURE live regression plot: drag one point and watch leverage, residual and Cook's D react
+   COLOUR white ground, ink, ultramarine leading, signal red only for warnings and the moving point
+   TYPE Spectral for headings, Inter for text and formulas' labels
+   LAYOUT blue title band; plot (wide) beside readouts; topic sections as formula column + notes column; stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e9f2);--mut:light-dark(#555a66,#a7abbd);--blue:light-dark(#1d2bd8,#8d95ff);--soft:light-dark(#eef0fd,#151834);--line:light-dark(#d8dbe6,#2b2e48);--red:light-dark(#c8102e,#ff6b7d);--tint:light-dark(#f5f6f9,#131529)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:3px 0;margin:.35em 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hd{background:#1d2bd8;color:#fff}
+.hd .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hd h1{font-size:clamp(32px,5vw,50px);max-width:18ch}
+@media(max-width:860px){.hd .wrap{grid-template-columns:minmax(0,1fr)}}
+.hd p{max-width:62ch;margin:14px 0 0;color:#dfe2ff}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}
+.score div{border-top:2px solid #fff;padding-top:8px}
+.score b{display:block;font:600 26px/1.1 Spectral,serif}
+.score span{font-size:14px;color:#dfe2ff}
+</style>
+<header class="band hd"><div class="wrap"><div>
+<h1>Matematické metody v ekonometrii: příprava na zkoušku</h1>
+<p>Celá skripta ve 6 tématech, k nim čísla z tvých čtyř úloh pro ústní část. U každého tématu: vzorce, co si pamatovat a kde se nejčastěji chybuje. Na konci kartičky na procvičení.</p></div>
+<div class="score">
+<div><b>10 b</b><span>body ze semestru, min. 5</span></div>
+<div><b>10 b</b><span>test teorie (pojmy, principy), min. 5</span></div>
+<div><b>10 b</b><span>praktická část v SW + ústní interpretace, min. 5</span></div>
+<div><b>1× A5</b><span>jedna strana poznámek vlastní rukou</span></div>
+</div>
+</div></header>
+
+<style>
+.lab{background:var(--soft)}
+.lab .wrap{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.lab h2{font-size:clamp(26px,3vw,34px)}
+.lab .intro{color:var(--mut);margin:8px 0 14px;max-width:60ch}
+.fig{position:relative;min-height:360px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:8px}
+.leg i{display:inline-block;width:22px;height:0;border-top:3px solid var(--blue);vertical-align:middle;margin-right:6px}
+.leg i.d{border-top:2px dashed var(--mut)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.presets button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--blue);background:var(--bg);color:var(--blue);cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.presets button:focus-visible,.fc-ui button:focus-visible,.chips button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ro{width:100%;border-collapse:collapse;font-size:15px}
+.ro td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.ro td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.ro td:nth-child(3){text-align:right;white-space:nowrap;font-size:13px;color:var(--mut)}
+.ro .hot td:nth-child(2){color:var(--red)}
+.verdict{margin-top:14px;padding:12px 14px;border-left:4px solid var(--blue);background:var(--bg);font-size:15px}
+@media(max-width:760px){.lab .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band lab" id="lab"><div class="wrap">
+<div>
+<h2>Páka, odlehlost a vliv na vlastní oči</h2>
+<p class="intro">Táhni červený bod, nebo zvol jednu ze čtyř situací. Modrá přímka je MNČ se všemi body, čárkovaná bez červeného bodu. Rozdíl mezi nimi je vliv.</p>
+<div class="fig"><svg id="pl" role="img" aria-label="Bodový graf s regresní přímkou a přetahovatelným bodem"></svg></div>
+<div class="leg"><span><i></i>MNČ se všemi 15 body</span><span><i class="d"></i>MNČ bez červeného bodu</span></div>
+</div>
+<div>
+<div class="presets" id="pr">
+<button data-p="0" aria-pressed="true">Běžný bod</button>
+<button data-p="1">Odlehlé y</button>
+<button data-p="2">Páka bez vlivu</button>
+<button data-p="3">Vlivný bod</button>
+</div>
+<table class="ro"><tbody id="ro"></tbody></table>
+<div class="verdict" id="vd"></div>
+</div>
+</div></section>
+
+<style>
+.nav{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);max-width:1340px;margin:0 auto}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;border-radius:4px}
+.nav a:hover{background:var(--soft);color:var(--blue)}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+</style>
+<nav class="nav" aria-label="Témata"><div class="scroll">
+<a href="#t1">1 MNČ a přímka</a><a href="#t2">2 Maticový model a G–M</a><a href="#t3">3 Diagnostika</a><a href="#t4">4 Multikolinearita</a><a href="#t5">5 GLS, hetero, autokorelace</a><a href="#t6">6 Logit a probit</a><a href="#t7">7 Nelineární regrese</a><a href="#pasti">Časté chyby</a><a href="#ml">Postup a MATLAB</a><a href="#karty">Kartičky</a>
+</div></nav>
+
+<style>
+.sec{border-bottom:1px solid var(--line)}
+.sec h2{font-size:clamp(28px,3.4vw,40px)}
+.sec .lead{font-size:18px;margin:10px 0 24px;max-width:62ch;color:var(--mut)}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.fx{border-top:1px solid var(--line);padding:12px 0 6px}
+.fx>span{display:block;font-size:13px;font-weight:600;color:var(--blue)}
+.fx p{margin:4px 0;font-size:15px}
+.side h3{font-size:21px;margin:0 0 8px}
+.side ul{margin:0 0 20px;padding-left:1.1em}
+.side li{margin:5px 0;font-size:15px}
+.task{background:var(--soft);padding:14px 16px;border-radius:6px;font-size:15px}
+.task h3{color:var(--blue)}
+.task ul{margin:0;padding-left:1.1em}
+.warn{color:var(--red);font-weight:600}
+table.t{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 8px}
+.t th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 6px}
+.t td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}}
+</style>
+
+<section class="band sec" id="t1"><div class="wrap">
+<h2>1 · Regresní funkce a MNČ pro přímku</h2>
+<p class="lead">MNČ volí parametry tak, aby součet čtverců svislých odchylek byl minimální. Geometricky je to kolmý průmět y do prostoru sloupců X.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Regresní funkce a model</span>\[\mu(x)=E(Y\mid X=x),\qquad Y_i=\beta_1+\beta_2x_i+\varepsilon_i,\qquad E(\varepsilon_i\mid x_i)=0\]</div>
+<div class="fx"><span>Kritérium a normální rovnice</span>\[Q(\beta)=\sum_{i=1}^n(y_i-\beta_1-\beta_2x_i)^2\to\min\quad\Rightarrow\quad \sum e_i=0,\ \ \sum x_ie_i=0\]</div>
+<div class="fx"><span>Odhady (směrnice = kovariance / rozptyl x)</span>\[b_2=\frac{s_{xy}}{s_x^2}=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2},\qquad b_1=\bar y-b_2\bar x\]</div>
+<div class="fx"><span>Rozptyly odhadů a odhad σ²</span>\[\operatorname{var}b_2=\frac{\sigma^2}{\sum(x_i-\bar x)^2},\quad \operatorname{var}b_1=\frac{\sigma^2\sum x_i^2}{n\sum(x_i-\bar x)^2},\quad s^2=\frac{\sum e_i^2}{n-2}\]</div>
+<div class="fx"><span>Sdružená přímka (X na Y)</span>\[a_2=\frac{s_{xy}}{s_y^2},\quad a_1=\bar x-a_2\bar y,\qquad b_2\,a_2=r^2\]<p>\(r=0\): přímky kolmé (\(\hat y=\bar y,\ \hat x=\bar x\)). \(|r|=1\): splývají. Obě procházejí \((\bar x,\bar y)\).</p></div>
+<div class="fx"><span>Vlastnosti odhadu \(\hat\Theta\)</span><p>nestrannost \(E\hat\Theta=\Theta\) · asymptotická nestrannost \(\lim E\hat\Theta=\Theta\) · konzistence \(\lim P(|\hat\Theta-\Theta|<\varepsilon)=1\) · vydatnost = nestranný s nejmenším rozptylem</p></div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li><b>Lineární model = lineární v parametrech.</b> Kvadratický \(\beta_0+\beta_1x+\beta_2x^2\) je pořád lineární.</li>
+<li>\(\varepsilon_i\) je nepozorovatelná chyba, \(e_i=y_i-\hat y_i\) je reziduum (její odhad).</li>
+<li>S interceptem: přímka prochází \((\bar x,\bar y)\), \(\sum e_i=0\), \(\sum x_ie_i=0\), \(\sum\hat y_ie_i=0\), \(\bar{\hat y}=\bar y\).</li>
+<li>Proč čtverce: prostý součet se ruší; čtverec je hladký a konvexní, dává explicitní vzorec. Cena: citlivost na odlehlé body. Alternativa L1 = LAD \(\sum|e_i|\).</li>
+<li>Za normality MNČ = metoda maximální věrohodnosti.</li>
+<li>Korelace je symetrická, regrese ne. Ani jedna sama neprokazuje kauzalitu (opomenuté proměnné, obrácená kauzalita, společná příčina).</li>
+<li>Data: průřezová · časová · opakovaná průřezová (jiné jednotky v čase) · panelová (stejné jednotky v čase).</li>
+<li>\(E[\operatorname{var}(Y\mid x)]\le\operatorname{var}Y\): znalost x snižuje neurčitost Y.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t2"><div class="wrap">
+<h2>2 · Maticový model, Gaussova–Markovova věta, testy</h2>
+<p class="lead">Za předpokladů P1–P4 je MNČ odhad BLUE. Normalita k tomu není potřeba; přidává jen přesné t, χ² a F rozdělení v malém výběru.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Model a předpoklady (y n×1, X n×p, p = k+1)</span>\[y=X\beta+\varepsilon,\quad E(\varepsilon\mid X)=0,\quad \operatorname{Var}(\varepsilon\mid X)=\sigma^2I_n,\quad \operatorname{rank}X=p\]<p>Normální model navíc \(\varepsilon\sim N_n(0,\sigma^2I_n)\).</p></div>
+<div class="fx"><span>Odhad MNČ</span>\[X^\top Xb=X^\top y\ \Rightarrow\ b=(X^\top X)^{-1}X^\top y=\beta+(X^\top X)^{-1}X^\top\varepsilon\]</div>
+<div class="fx"><span>Vlastnosti</span>\[E\,b=\beta,\qquad \operatorname{var}b=\sigma^2(X^\top X)^{-1},\qquad s^2=\frac{e^\top e}{n-p},\ \ E\,s^2=\sigma^2\]<p>ML odhad \(\hat\sigma^2=\mathrm{RSS}/n\) je vychýlený: \(E=\tfrac{n-p}{n}\sigma^2\).</p></div>
+<div class="fx"><span>Projekční H a reziduální M</span>\[H=X(X^\top X)^{-1}X^\top,\ \hat y=Hy;\qquad M=I-H,\ e=My=M\varepsilon\]<p>\(H=H^\top=H^2,\ \operatorname{tr}H=p,\ HX=X\) · \(M=M^\top=M^2,\ \operatorname{tr}M=n-p,\ MX=0,\ HM=0\) · \(\operatorname{var}e=\sigma^2M\), tedy \(\operatorname{var}e_i=\sigma^2(1-h_{ii})\) · \(y^\top y=\hat y^\top\hat y+e^\top e\)</p></div>
+<div class="fx"><span>Důkaz BLUE v jednom řádku</span>\[\tilde b=Ay,\ AX=I,\ A=(X^\top X)^{-1}X^\top+D\ \Rightarrow\ \operatorname{var}\tilde b=\sigma^2\big[(X^\top X)^{-1}+DD^\top\big]\succeq\operatorname{var}b\]</div>
+<div class="fx"><span>Za normality</span>\[b\sim N\big(\beta,\sigma^2(X^\top X)^{-1}\big),\quad \frac{(n-p)s^2}{\sigma^2}\sim\chi^2_{n-p},\quad b\perp s^2,\quad \operatorname{var}s^2=\frac{2\sigma^4}{n-p}\]</div>
+<div class="fx"><span>t-test a interval pro βⱼ (V = (X′X)⁻¹)</span>\[T=\frac{b_j-\beta_{j0}}{s\sqrt{v_{jj}}}\sim t(n-p),\qquad b_j\pm t_{1-\alpha/2}(n-p)\,s\sqrt{v_{jj}}\]<p>Lineární kombinace \(a^\top b\): rozptyl \(\sigma^2a^\top(X^\top X)^{-1}a\).</p></div>
+<div class="fx"><span>Střední odezva vs. nové pozorování v x₀</span>\[x_0^\top b\pm t\,s\sqrt{x_0^\top Vx_0}\qquad\text{vs.}\qquad x_0^\top b\pm t\,s\sqrt{1+x_0^\top Vx_0}\]<p>Pro přímku \(x_0^\top Vx_0=\frac1n+\frac{(x_0-\bar x)^2}{\sum(x_i-\bar x)^2}\): nejužší v \(\bar x\).</p></div>
+<div class="fx"><span>Kvalita modelu a celkový F-test (s interceptem)</span>\[\mathrm{TSS}=\mathrm{ESS}+\mathrm{RSS},\quad R^2=1-\frac{\mathrm{RSS}}{\mathrm{TSS}},\quad R^2_{adj}=1-(1-R^2)\frac{n-1}{n-p}\]\[F=\frac{\mathrm{ESS}/(p-1)}{\mathrm{RSS}/(n-p)}=\frac{R^2}{1-R^2}\cdot\frac{n-p}{p-1}\sim F(p-1,\,n-p)\]<p>\(H_0:\beta_1=\dots=\beta_k=0\) (konstanta se netestuje). U přímky \(R^2=r_{xy}^2\).</p></div>
+<div class="fx"><span>Regrese počátkem (RTO)</span>\[b=\frac{\sum x_iy_i}{\sum x_i^2},\qquad R^2_{RTO}=\frac{\sum\hat y_i^2}{\sum y_i^2}\]</div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li><b>BLUE</b>: Linear (b lineární v y) · Unbiased · Best (nejmenší varianční matice mezi lineárními nestrannými, Loewnerovo uspořádání).</li>
+<li>BLUE neříká, že b je normální, ani že je nejlepší mezi nelineárními odhady.</li>
+<li>Nestrannost potřebuje \(E(\varepsilon|X)=0\) a plnou hodnost. Homoskedasticita a nekorelovanost jsou pro „Best“ a pro vzorec \(\sigma^2(X^\top X)^{-1}\).</li>
+<li>Limitní G–M: pro velké n je \(\hat\theta\) přibližně normální i bez normálních chyb (CLT Ljapunov).</li>
+<li>Numericky nikdy <code>inv(X'*X)</code>: tvorba X′X umocní číslo podmíněnosti. QR: \(X=QR,\ Rb=Q^\top y\); SVD pro skoro závislé sloupce. MATLAB <code>X\y</code>.</li>
+<li>Predikční interval je vždy širší (přidává novou chybu ε₀); oba se rozšiřují k okrajům a při extrapolaci.</li>
+<li>R² přidáním regresoru neklesne → \(R^2_{adj}\). Bez interceptu R² nemá rozumnou interpretaci (může být mimo [0,1]), RTO R² nesrovnávat s běžným.</li>
+<li>Nezamítnutí H₀ není důkaz H₀. Statistická ≠ ekonomická významnost.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 1: Monte Carlo G–M</h3>
+<ul>
+<li>n = 50, R = 10 000, β = (2; 1,5; −0,8), σ² = 4, X fixní (teorie je podmíněná na X).</li>
+<li>Vychýlení b ≈ MC šum, všechna p &gt; 0,4 → nestrannost nezamítnuta.</li>
+<li>Diagonála kovariance sedí na ≤ 2,6 % (MC chyba ≈ √(2/R) ≈ 1,4 %).</li>
+<li>s² průměr 4,012 (nestranný); RSS/n 3,771, teorie −k σ²/n = −0,24.</li>
+<li>var s² 0,687 vs. 2σ⁴/(n−k) = 0,681; histogram sedí na χ²₄₇.</li>
+<li>WLS s náhodnými váhami je nestranný, ale o 12–14 % větší rozptyl → OLS je BLUE.</li>
+<li>Exponenciální chyby: normalita b až kolem n ≈ 200 (CLT), rovnoměrné už n = 30.</li>
+<li class="warn">V úloze je k = počet parametrů (ve skriptech p).</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t3"><div class="wrap">
+<h2>3 · Regresní diagnostika: rezidua, páka, vliv</h2>
+<p class="lead">Odlehlé pozorování má neobvyklé y, pákový bod neobvyklé x, vlivný bod po vynechání výrazně změní odhad. Vliv ≈ páka × velikost rezidua.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Typy reziduí (pozor na názvy)</span>
+<div class="scroll"><table class="t stack"><thead><tr><th>Název</th><th>Vzorec</th><th>Vlastnost / použití</th></tr></thead><tbody>
+<tr><td data-l="Název">klasická</td><td data-l="Vzorec">\(e_i=y_i-\hat y_i\)</td><td data-l="Použití">rozptyl \(\sigma^2(1-h_{ii})\), závislá</td></tr>
+<tr><td data-l="Název">normalizovaná</td><td data-l="Vzorec">\(e_i/s\)</td><td data-l="Použití">rozptyl \(1-h_{ii}\); na heteroskedasticitu</td></tr>
+<tr><td data-l="Název">standardizovaná = interně studentizovaná</td><td data-l="Vzorec">\(r_i=\dfrac{e_i}{s\sqrt{1-h_{ii}}}\)</td><td data-l="Použití">rozptyl 1, bez známého rozdělení · MATLAB <code>Standardized</code></td></tr>
+<tr><td data-l="Název">jackknife = externě studentizovaná</td><td data-l="Vzorec">\(t_i=\dfrac{e_i}{s_{(-i)}\sqrt{1-h_{ii}}}\)</td><td data-l="Použití">\(\sim t(n-p-1)\) → test outlierů · MATLAB <code>Studentized</code></td></tr>
+<tr><td data-l="Název">PRESS (smazané)</td><td data-l="Vzorec">\(e_i/(1-h_{ii})\)</td><td data-l="Použití">\(y_i\) minus predikce bez i-tého bodu</td></tr>
+</tbody></table></div>
+\[s_{(-i)}^2=\frac{(n-p)s^2-e_i^2/(1-h_{ii})}{n-p-1}\]\[t_i=r_i\sqrt{\frac{n-p-1}{n-p-r_i^2}}\]</div>
+<div class="fx"><span>Míry a hranice</span>
+<div class="scroll"><table class="t stack"><thead><tr><th>Míra</th><th>Vzorec</th><th>Hranice</th><th>Měří</th></tr></thead><tbody>
+<tr><td data-l="Míra">páka \(h_{ii}\)</td><td data-l="Vzorec">diag H, \(\sum h_{ii}=p\)</td><td data-l="Hranice">\(&gt;2p/n\) (silně \(3p/n\))</td><td data-l="Měří">neobvyklost x, jen X</td></tr>
+<tr><td data-l="Míra">outlier \(|t_i|\)</td><td data-l="Vzorec">jackknife</td><td data-l="Hranice">\(&gt;t_{1-\alpha/2}(n-p-1)\); Bonferroni \(\alpha/(2n)\)</td><td data-l="Měří">neobvyklost y</td></tr>
+<tr><td data-l="Míra">Cookova D</td><td data-l="Vzorec">\(\dfrac{r_i^2}{p}\cdot\dfrac{h_{ii}}{1-h_{ii}}\)</td><td data-l="Hranice">\(&gt;4/n\); vážně \(&gt;1\) ≈ \(F_{0,5}(p,n-p)\)</td><td data-l="Měří">posun celého b</td></tr>
+<tr><td data-l="Míra">DFFITS (Welsch–Kuh)</td><td data-l="Vzorec">\(t_i\sqrt{\dfrac{h_{ii}}{1-h_{ii}}}\)</td><td data-l="Hranice">\(&gt;2\sqrt{p/n}\)</td><td data-l="Měří">vliv na \(\hat y_i\) i na s</td></tr>
+<tr><td data-l="Míra">DFBETAS</td><td data-l="Vzorec">\(\dfrac{b_j-b_{j(-i)}}{s_{(-i)}\sqrt{v_{jj}}}\)</td><td data-l="Hranice">\(&gt;2/\sqrt n\)</td><td data-l="Měří">vliv na jedno \(b_j\)</td></tr>
+<tr><td data-l="Míra">COVRATIO</td><td data-l="Vzorec">poměr determinantů var b</td><td data-l="Hranice">\(|\cdot-1|&gt;3p/n\)</td><td data-l="Měří">vliv na přesnost</td></tr>
+</tbody></table></div></div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li>Outliery → rezidua; páka → diagonála H; vliv → Cook (DFFITS, DFBETAS).</li>
+<li>Bod s velkou pákou si přímku přitáhne, jeho surové reziduum je malé → proto se studentizuje. Externí studentizace navíc nedovolí outlieru nafouknout vlastní s.</li>
+<li>Vysoká páka ≠ outlier ≠ vlivný bod (zkus si to v grafu nahoře).</li>
+<li>Dobrý model: rezidua jako náhodný pás kolem nuly, bez trychtýře a bez křivky.</li>
+<li>Postup sestavení modelu (skripta): 1 návrh nejjednoduššího modelu → 2 průzkumné grafy → 3 MNČ + t-testy → 4 diagnostika vlivných bodů → 5 lepší model. Vynechaný bod = celý výpočet znovu.</li>
+<li>Diagnostika na rozdíl od testu nepotřebuje přesnou alternativu; prověřuje „triptych“ data, model, metoda.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 2: body</h3>
+<ul>
+<li>n = 120, p = 4; 2p/n = 0,067, 3p/n = 0,100; t₀,₉₇₅(115) = 1,981.</li>
+<li>Outliery <b>30 a 75</b> (tᵢ = +8,06 a −6,06), potvrzeno i Bonferronim.</li>
+<li>Páka nad 3p/n: <b>10, 60, 95</b> (h ≈ 0,26; 0,26; 0,12); nad 2p/n ještě 1, 5, 62, 111.</li>
+<li>Cook &gt; 4/n: 10, 30, 60, 75, 93; max D = 0,336 (bod 75) &lt; F₀,₅ = 0,844 → žádný extrémní.</li>
+<li>Ověřeno: tr H = 4 = p, ‖H − H²‖ ≈ 10⁻¹⁴.</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t4"><div class="wrap">
+<h2>4 · Multikolinearita a výběr modelu</h2>
+<p class="lead">Regresory nesou překrývající se informaci, X′X je skoro singulární. Celkový model může být silný, jednotlivé koeficienty přitom neprůkazné a nestabilní.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>VIF a tolerance (R²ⱼ z pomocné regrese xⱼ na ostatní)</span>\[\mathrm{VIF}_j=\frac{1}{1-R_j^2}=\big[R_{xx}^{-1}\big]_{jj}&gt;10,\qquad \text{tolerance}=\frac1{\mathrm{VIF}_j}&lt;0{,}1\]<p>VIF násobí <b>rozptyl</b>; SE roste \(\sqrt{\mathrm{VIF}}\)×. \(R_j^2=0{,}9\Rightarrow\mathrm{VIF}=10\Rightarrow\) SE ≈ 3,16×.</p></div>
+<div class="fx"><span>Podmíněnost (sloupce normované na jednotkovou délku)</span>\[\text{condition index}=\sqrt{\lambda_{\max}/\lambda_k}&gt;30,\qquad E\|b-\beta\|^2=\sigma^2\operatorname{tr}(X^\top X)^{-1}=\sigma^2\sum_j\frac1{\lambda_j}\]</div>
+<div class="fx"><span>Hřebenová regrese</span>\[b_\delta=(X^\top X+\delta I)^{-1}X^\top y,\quad \delta\ge0,\qquad \delta=k\,\frac{s^2}{b^\top b}\]<p>Vychýlený, ale menší rozptyl: \(\mathrm{MSE}=\operatorname{var}+\text{bias}^2\); pro malé δ platí \(\mathrm{MSE}(b_\delta)\le\mathrm{MSE}(b)\). Volba δ: hřebenová stopa (kde se \(b_\delta\) ustálí) nebo křížová validace.</p></div>
+<div class="fx"><span>Podmodel s k₀ parametry vs. model s k</span>\[F=\frac{(\mathrm{RSS}_0-\mathrm{RSS})/(k-k_0)}{\mathrm{RSS}/(n-k)}\sim F(k-k_0,\ n-k)\]</div>
+<div class="fx"><span>Kritéria výběru</span><p>max \(R^2_{adj}\) · min \(s^2\) · Mallows \(C_p=\frac{\mathrm{RSS}_p}{s^2}-n+2p\) (malé, blízko p) · min AIC, BIC (Schwarz–Rissanen), HQ. Samotné RSS a R² vždy zvýhodní větší model.</p></div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li>Příznaky: velké SE, nevýznamná t při významném F a vysokém R², nečekaná znaménka, citlivost na malou změnu dat.</li>
+<li>Detekce: párové |r| &gt; 0,75 (0,8–0,9), ale párové korelace nestačí, když závislost tvoří 3 a více sloupců → pomocné regrese \(R_j^2&gt;R^2\), VIF.</li>
+<li>Řešení: vypustit nebo sloučit proměnné (kroková regrese: dopředná, zpětná, obousměrná), PCR, ridge, standardizace. Centrování x před x² pomáhá jen u strukturální kolinearity polynomu.</li>
+<li>Vynechaná důležitá proměnná → <b>vychýlené</b> odhady. Nadbytečná proměnná → nestranné, ale větší rozptyl.</li>
+<li>Příčiny: polynomy, odvozené proměnné, víc proměnných měřících totéž, špatný sběr dat.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 2: kolinearita</h3>
+<ul>
+<li>x₃ ≈ 0,8·x₁ + šum: r(x₁, x₃) = 0,990.</li>
+<li>VIF = 50,0 / 1,01 / 50,1; condition number 78,7.</li>
+<li>x₁, x₃ neprůkazné (p = 0,052; 0,075), ač patří do modelu; F = 287, R² = 0,881.</li>
+<li>Součet 1,57 + 1,77 ≈ 3,3 se blíží pravým 2 + 1 = 3: společný účinek je odhadnutý dobře.</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t5"><div class="wrap">
+<h2>5 · GLS, heteroskedasticita, autokorelace</h2>
+<p class="lead">Obě porušení nechávají OLS nestranné, ale ne BLUE, a běžné SE jsou špatně. GLS a WLS mění koeficienty, HC a HAC opravují jen směrodatné chyby.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Aitkenův model (zde „GLM“ = obecná kovariance, ne link funkce)</span>\[y=X\beta+\varepsilon,\quad \operatorname{Var}\varepsilon=\sigma^2\Sigma,\qquad \operatorname{var}b_{OLS}=\sigma^2(X^\top X)^{-1}X^\top\Sigma X(X^\top X)^{-1}\]</div>
+<div class="fx"><span>Transformace a GLS</span>\[P^\top P=\Sigma^{-1},\ P\Sigma P^\top=I\ (\Sigma=LL^\top,\ P=L^{-1});\quad y^*=Py,\ X^*=PX\]\[b_{GLS}=(X^\top\Sigma^{-1}X)^{-1}X^\top\Sigma^{-1}y,\quad \operatorname{var}=\sigma^2(X^\top\Sigma^{-1}X)^{-1},\quad s^2=\frac{(y-Xb)^\top\Sigma^{-1}(y-Xb)}{n-p}\]<p>Σ má až n(n+1)/2 neznámých → v praxi FGLS s odhadem Σ̂ ze zvolené struktury.</p></div>
+<div class="fx"><span>AR(1) chyby</span>\[\varepsilon_t=\rho\varepsilon_{t-1}+u_t,\ |\rho|&lt;1,\quad \operatorname{var}\varepsilon_t=\frac{\sigma_u^2}{1-\rho^2},\quad \operatorname{corr}(\varepsilon_t,\varepsilon_{t-k})=\rho^k,\quad \hat\rho=\frac{\sum e_te_{t-1}}{\sum e_{t-1}^2}\]</div>
+<div class="fx"><span>Testy autokorelace</span>\[\mathrm{DW}=\frac{\sum_{t=2}^n(e_t-e_{t-1})^2}{\sum_{t=1}^n e_t^2}\approx2(1-\hat\rho)\in\langle0,4\rangle\]<p>2 = žádná, &lt;2 kladná, &gt;2 záporná; tabulky \(d_L,d_U\), mezi nimi nerozhodnuto. Breusch–Godfrey: \(e_t\) na X a \(e_{t-1},\dots,e_{t-k}\), \(LM=nR^2\sim\chi^2_k\). Ljung–Box \(Q=n(n+2)\sum_{k=1}^m\frac{\hat\rho_k^2}{n-k}\sim\chi^2_m\). Graf \(e_t\) vs. \(e_{t-1}\).</p></div>
+<div class="fx"><span>Náprava autokorelace</span>\[y_t^*=y_t-\rho y_{t-1},\quad x_t^*=x_t-\rho x_{t-1},\quad \text{intercept}\to1-\rho\]<p>Prais–Winsten zachová 1. řádek ×\(\sqrt{1-\rho^2}\); Cochrane–Orcutt ho vynechá. C–O postup: OLS → rezidua → \(\hat\rho\) (regrese \(e_t\) na \(e_{t-1}\) nebo \(1-\mathrm{DW}/2\)) → transformace → opakovat do \(|\hat\rho_k-\hat\rho_{k-1}|&lt;\varepsilon\).</p>\[\text{Koyck: } y_t=\alpha(1-\lambda)+\beta x_t+\lambda y_{t-1}+v_t,\quad v_t=\varepsilon_t-\lambda\varepsilon_{t-1}\]</div>
+<div class="fx"><span>Testy heteroskedasticity (H₀: homoskedasticita)</span><p><b>Breusch–Pagan</b>: \(e_i^2\) na Z, \(LM=nR^2\sim\chi^2_q\) · <b>White</b>: \(e_i^2\) na X, X², součiny · <b>Goldfeld–Quandt</b>: seřadit podle x, vynechat ~20 % uprostřed, \(F=\mathrm{RSS}_2/\mathrm{RSS}_1\) · dále Glejser (|e| na x), Levene, Cochran · grafy: trychtýř v e vs. ŷ.</p></div>
+<div class="fx"><span>WLS a robustní SE</span>\[\min\sum w_i(y_i-x_i^\top b)^2,\quad w_i=\frac1{\sigma_i^2},\quad \text{transformace všech sloupců i }y\text{ faktorem }\frac1{\sigma_i}\]\[\text{HC (White): }(X^\top X)^{-1}X^\top\hat\Omega X(X^\top X)^{-1},\ \ \hat\Omega=\operatorname{diag}(e_i^2)\qquad\text{HAC: Newey–West}\]</div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li>Heteroskedasticita = různá diagonála Σ; autokorelace = nenulové prvky mimo diagonálu. Mohou být současně.</li>
+<li>Autokorelace: setrvačnost časových řad (HDP, ceny), špatný funkční tvar, pavučinový efekt, průměrovaná data (čtvrtletí z měsíců).</li>
+<li>Při kladné ρ jsou SE i s² podhodnocené, R² nafouknuté, t a F testy neplatí.</li>
+<li><span class="warn">DW nepoužívat se zpožděnou y mezi regresory</span>; vyšší řády → BG.</li>
+<li>Koyck: \(y_{t-1}\) koreluje s \(v_t\) → OLS může být nekonzistentní.</li>
+<li>Heteroskedasticita: příjmy a výdaje, učení, outliery, chybějící proměnná, opakovaná měření.</li>
+<li>Váha \(1/\sigma_i^2\) ≠ transformační faktor \(1/\sigma_i\). Transformuje se i sloupec jedniček.</li>
+<li>Odhadnuté váhy nebo ρ → FGLS, testy platí jen asymptoticky.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 2: chyby</h3>
+<ul>
+<li>Vloženo AR(1), ρ = 0,6. DW = 1,42 (ρ̂ ≈ 0,29); BG(1) LM = 9,80, p = 0,0017; LB(10) Q = 20,13, p = 0,028 → <b>autokorelace prokázána</b>.</li>
+<li>BP LM = 0,60 (p 0,896), White p 0,866, GQ F = 1,41 (p 0,130) → <b>homoskedasticita nezamítnuta</b>, i když byla vložena (slabý efekt, malá síla testů).</li>
+<li>JB = 1586 (špičatost 20,7) kvůli dvěma outlierům; RESET F = 0,76, p = 0,469.</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t6"><div class="wrap">
+<h2>6 · Binární vysvětlovaná proměnná: LPM, logit, probit</h2>
+<p class="lead">Modelujeme pravděpodobnost \(\pi=F(x^\top\beta)\). Koeficienty se mezi modely přímo nesrovnávají, průměrné mezní efekty ano.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Model a latentní proměnná</span>\[\pi_i=P(y_i=1\mid x_i)=F(x_i^\top\beta),\quad E\,y_i=\pi_i,\ \operatorname{var}y_i=\pi_i(1-\pi_i);\qquad y^*=x^\top\beta+\varepsilon,\ y=1\iff y^*&gt;0\]<p>LPM \(F(z)=z\) · logit \(F(z)=\frac1{1+e^{-z}}\) (logistické ε, rozptyl \(\pi^2/3\)) · probit \(F=\Phi\) (N(0,1))</p></div>
+<div class="fx"><span>Šance, logit, poměr šancí</span>\[\omega=\frac{\pi}{1-\pi},\qquad \ln\frac{\pi}{1-\pi}=x^\top\beta,\qquad \mathrm{OR}_j=e^{\beta_j}\]</div>
+<div class="fx"><span>Mezní efekty</span>\[\frac{\partial\pi}{\partial x_j}=f(x^\top\beta)\,\beta_j:\quad \text{LPM } \beta_j,\quad \text{logit } \beta_j\pi(1-\pi)\le\beta_j/4,\quad \text{probit } \varphi(x^\top\beta)\beta_j\]<p>AME = průměr přes vzorek; binární regresor: \(\Delta p=F(x^\top b\mid x_j{=}1)-F(x^\top b\mid x_j{=}0)\).</p></div>
+<div class="fx"><span>Odhad ML a testy (ℓ₁ model, ℓ₀ jen konstanta)</span>\[\ell(\beta)=\sum\big[y_i\ln\pi_i+(1-y_i)\ln(1-\pi_i)\big],\qquad LR=2(\ell_1-\ell_0)\sim\chi^2_{k-1}\]<p>Wald \(z=b_j/\mathrm{SE}\) (asymptoticky) · AIC \(=-2\ell_1+2k\) · BIC \(=-2\ell_1+k\ln n\)</p></div>
+<div class="fx"><span>Pseudo-R²</span>\[R^2_{\text{skripta}}=1-\frac{1}{1+2(\ell_1-\ell_0)/N},\qquad R^2_{\text{McFadden}}=1-\frac{\ell_1}{\ell_0}\]</div>
+<div class="fx"><span>Rezidua a GLM (link funkce)</span><p>surové \(y_i-\hat p_i\) · Pearsonovo \(\frac{y_i-\hat p_i}{\sqrt{\hat p_i(1-\hat p_i)}}\) · deviační (součet čtverců = deviance) · vliv: \(C,\bar C\), DFDEV, DFCHI.</p>\[g(\mu)=X\beta:\ \text{identita (OLS)},\ \ \ln\tfrac{\mu}{1-\mu}\ (\text{logit}),\ \ \Phi^{-1}(\mu)\ (\text{probit}),\ \ \ln\mu\ (\text{Poisson})\]</div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li>LPM: predikce mimo [0, 1], vestavěná heteroskedasticita \(\pi(1-\pi)\), ε nabývá jen dvou hodnot. Výhoda: jednoduchý, ve středu (0,2–0,8) dobrá aproximace.</li>
+<li>Škála: logit ≈ 1,6–1,8 × probit (teoreticky \(\pi/\sqrt3\approx1{,}81\)); LPM ≈ logit/4 kolem π = 0,5.</li>
+<li>OR = 2 znamená dvojnásobné <b>šance</b>, ne dvojnásobnou pravděpodobnost.</li>
+<li>Pseudo-R² není podíl vysvětleného rozptylu; slouží ke srovnání modelů na stejných datech.</li>
+<li>AUC = pravděpodobnost, že náhodný „1“ dostane vyšší p̂ než náhodný „0“ (0,5 náhoda, 1 dokonalé). Nezávisí na prahu.</li>
+<li>Nevyvážené třídy: práh 0,5 klasifikuje skoro vše jako většinu → práh = podíl jedniček, AUC.</li>
+<li>In-sample RSS zvýhodní LPM (OLS ho minimalizuje) → křížová validace.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 3: přijetí na VŠ</h3>
+<ul>
+<li>n = 400, přijato 31,8 %. GRE a GPA významné, TOPNOTCH ne (p ≈ 0,11–0,13).</li>
+<li>AME: GRE +100 ≈ +5 p. b., GPA +1 ≈ +13,6 p. b., TOPNOTCH ≈ +10 p. b.; všechny tři modely skoro stejně.</li>
+<li>OR (logit): GPA +1 → ×1,95; GRE +100 → ×1,28.</li>
+<li>LR = 21,85 (logit), 22,09 (probit), p &lt; 0,001. Poměr logit/probit ≈ 1,63–1,66.</li>
+<li>RSS: LPM 82,013 &lt; probit 82,162 &lt; logit 82,198 (i v CV). AIC: probit 485,89 &lt; logit 486,13.</li>
+<li>AUC ≈ 0,64, pseudo-R² ≈ 0,05 → slabé rozlišení. Doporučení: LPM dle RSS, probit dle AIC; rozdíly &lt; 0,3 %.</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="t7"><div class="wrap">
+<h2>7 · Polynomy a nelineární regrese</h2>
+<p class="lead">Nelinearita v parametrech znamená iterativní hledání minima. Výsledek závisí na startu a inference je jen přibližná přes linearizaci.</p>
+<div class="cols">
+<div>
+<div class="fx"><span>Polynom je lineární model</span>\[y=\beta_0+\beta_1x+\dots+\beta_kx^k+\varepsilon,\qquad p=k+1\]<p>Vysoké k: multikolinearita, špatně podmíněná X′X, přeučení, nebezpečná extrapolace. Řád co nejnižší (k ≤ 2, pokud není důvod); volba přes \(R^2_{adj}\), AIC/BIC, křížovou validaci.</p></div>
+<div class="fx"><span>Nelineární MNČ a normální rovnice</span>\[S(\beta)=\sum\big(y_i-f(x_i,\beta)\big)^2\to\min,\qquad J^\top\big(y-f(x,b)\big)=0,\quad J_{ij}=\frac{\partial f(x_i,\beta)}{\partial\beta_j}\]</div>
+<div class="fx"><span>Iterace</span>\[f(x,\beta+\Delta)\approx f(x,\beta)+J\Delta\]\[\text{Gauss–Newton: } b^{(k+1)}=b^{(k)}+(J^\top J)^{-1}J^\top r,\qquad \text{L–M: }(J^\top J+\lambda I)\Delta=J^\top r\]<p>Malé λ ≈ Gauss–Newton, velké λ ≈ největší spád.</p></div>
+<div class="fx"><span>Přibližná inference</span>\[s^2=\frac{S(b)}{n-p},\quad \widehat{\operatorname{Cov}}\,b\approx s^2(J^\top J)^{-1},\quad f(x_0,b)\pm t\,s\sqrt{g^\top(J^\top J)^{-1}g}\ \ (+1\text{ pro predikci})\]</div>
+<div class="fx"><span>Linearizace mění model chyby</span>\[y=\beta_0e^{\beta_1x}\cdot e^{u}\iff\ln y=\ln\beta_0+\beta_1x+u\]<p>Aditivní chyba v y se logaritmem nepřenese; potřebuje y &gt; 0; zpětná transformace není podmíněná střední hodnota.</p></div>
+<div class="fx"><span>Identifikovatelnost</span>\[\alpha e^{\beta+\gamma x}=(\alpha e^{c})\,e^{\beta-c+\gamma x}\ \Rightarrow\ \text{přepsat na }A e^{\gamma x}\]<p>Příklad \(y=\theta+\theta^2x\): θ = 0 je stacionární jen když \(\sum y_i=0\), nejde o obecnou vlastnost.</p></div>
+<div class="fx"><span>Křížová validace</span><p>K-fold: odhad na K−1 částech, chyba na vynechané; LOO, leave-p-out. \(\mathrm{MSE}=\frac1m\sum(y_i-\hat y_i)^2\), MAE. Předzpracování učit jen na trénovací části; u časových řad držet pořadí.</p></div>
+</div>
+<div class="side">
+<h3>Pamatuj</h3>
+<ul>
+<li>Lineární: uzavřené řešení a přesné rozdělení. Nelineární: iterace, start, lokální minima, asymptotika.</li>
+<li>Více startů, vybrat nejmenší RSS, sledovat kolik startů vede k témuž minimu.</li>
+<li>Úspěšná konvergence nezaručuje identifikovatelnost; varování: velké cond(J), silná korelace odhadů, široké intervaly.</li>
+<li>R² je tu pseudo-R², rozklad TSS = ESS + RSS obecně neplatí; srovnávat RSS a AIC.</li>
+<li>Za normality NMNČ = ML odhad β; ML σ² = RSS/n.</li>
+<li>Metody odhadu (skripta): linearizace, NMNČ, ML, metoda vybraných bodů, sumační metoda.</li>
+</ul>
+<div class="task"><h3>Tvoje úloha 4: y = x / (β₁ + β₂x²)</h3>
+<ul>
+<li>n = 50, nlinfit (L–M), 200 startů → 200/200 ke stejnému minimu.</li>
+<li>b = (2,008; 0,995), SE 0,011 a 0,003, oba p &lt; 0,001.</li>
+<li>R² = 0,999, s = 0,0026, cond(J) = 4,57, corr(b₁, b₂) = −0,53.</li>
+<li>Maximum: \(x^*=\sqrt{\beta_1/\beta_2}\approx1{,}42\), \(y_{\max}=\frac{1}{2\sqrt{\beta_1\beta_2}}\approx0{,}354\); pro velké x \(y\approx1/(\beta_2x)\).</li>
+<li>Linearizace \(x/y=\beta_1+\beta_2x^2\) zkreslí chyby → NMNČ.</li>
+<li>Rezidua ±0,005 = zaokrouhlení y na 0,01; JB p 0,106, Lilliefors p 0,162; DW 1,55.</li>
+<li>Přímka: RSS 0,119 vs. 0,00034 (≈ 350×).</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.pasti{background:var(--tint)}
+.pasti h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:20px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:0 28px}
+.pg div{border-top:2px solid var(--red);padding:10px 0 16px;font-size:15px}
+.pg b{display:block;margin-bottom:3px}
+</style>
+<section class="band pasti" id="pasti"><div class="wrap">
+<h2>Kde se u zkoušky nejčastěji chybuje</h2>
+<div class="pg">
+<div><b>Chyba ε vs. reziduum e</b>ε je nepozorovatelná, e = y − ŷ je její odhad s rozptylem σ²(1 − hᵢᵢ).</div>
+<div><b>Standardizovaná vs. studentizovaná</b>Standardizovaná = interně (s celé), jackknife = externě (s₍₋ᵢ₎, rozdělení t(n−p−1)).</div>
+<div><b>Páka, outlier, vliv</b>Tři různé věci. Páka závisí jen na X; vliv vzniká kombinací páky a rezidua.</div>
+<div><b>BLUE bez normality</b>G–M normalitu nepotřebuje. Ta je jen pro přesné t, F, χ² v malém výběru.</div>
+<div><b>Interval spolehlivosti vs. predikční</b>Pás pro střední hodnotu je užší; predikce přidává rozptyl nové chyby (+1 pod odmocninou).</div>
+<div><b>Nezamítnutí H₀</b>Není důkaz H₀ (viz neodhalená heteroskedasticita v úloze 2).</div>
+<div><b>R² bez interceptu</b>Rozklad TSS = ESS + RSS neplatí, R² může vyjít mimo [0, 1]. Nesrovnávat s modelem s konstantou.</div>
+<div><b>VIF a směrodatná chyba</b>VIF násobí rozptyl; SE se zvětší jen √VIF-krát.</div>
+<div><b>Robustní SE nemění koeficienty</b>HC/HAC opraví jen SE. GLS/WLS mění odhad. Ani jedno neopraví špatný model střední hodnoty.</div>
+<div><b>Váha WLS</b>w = 1/σ², ale data se násobí 1/σ, včetně sloupce jedniček.</div>
+<div><b>DW a zpožděná y</b>S y₍ₜ₋₁₎ mezi regresory DW selhává; použít Breusch–Godfrey.</div>
+<div><b>Poměr šancí</b>OR = e^β mění šance, ne pravděpodobnost. Koeficienty logitu a probitu se nesrovnávají, AME ano.</div>
+<div><b>„GLM“ dvakrát</b>Kap. 6–7: Aitkenův model s Σ. Kap. 8: generalized linear model s link funkcí.</div>
+<div><b>Polynom je lineární</b>Lineární v parametrech, odhaduje se MNČ. Nelineární je až \(x/(\beta_1+\beta_2x^2)\), \(a e^{bx}\) apod.</div>
+<div><b>Linearizace</b>Transformace mění strukturu chyb (aditivní ↔ multiplikativní); není to totéž co NMNČ.</div>
+<div><b>p vs. k</b>Skripta: p = k + 1 parametrů. Tvoje úloha 1: k = počet parametrů. U zkoušky řekni, co značíš.</div>
+<div><b>ML odhad σ²</b>RSS/n je vychýlený (o −pσ²/n), ale konzistentní. Nestranný je RSS/(n − p).</div>
+<div><b>Cookova hranice</b>4/n je jen podezření; skutečně extrémní je D &gt; 1 (≈ F₀,₅(p, n−p)).</div>
+</div>
+</div></section>
+
+<style>
+.ml h2{font-size:clamp(28px,3.4vw,40px)}
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:22px 0 30px;counter-reset:s}
+.route div{position:relative;padding:12px 12px 0 0;border-top:6px solid var(--blue);font-size:15px}
+.route div::before{counter-increment:s;content:counter(s);position:absolute;top:-17px;left:0;width:28px;height:28px;border-radius:50%;background:var(--blue);color:var(--bg);font:700 14px/28px Inter,sans-serif;text-align:center}
+.route b{display:block;margin-top:8px;font-family:Spectral,serif;font-size:19px}
+@media(max-width:760px){.route{grid-template-columns:minmax(0,1fr);gap:22px;border-left:6px solid var(--blue);padding-left:18px}.route div{border-top:0;padding:0}.route div::before{left:-35px;top:0}.route b{margin-top:0}}
+.ml code{font-size:14px;overflow-wrap:anywhere}
+</style>
+<section class="band sec ml" id="ml"><div class="wrap">
+<h2>Praktická část: postup a příkazy v MATLABu</h2>
+<div class="route">
+<div><b>Data</b>bodové grafy, korelace, typ dat, chybějící hodnoty</div>
+<div><b>Odhad</b>model, MNČ / ML / NMNČ, b, SE, intervaly</div>
+<div><b>Testy</b>F celkový, t jednotlivé, R²adj, AIC</div>
+<div><b>Diagnostika</b>rezidua, h, Cook, VIF, DW/BG, BP/White, JB</div>
+<div><b>Náprava</b>WLS/GLS, HC/HAC, ridge, vypuštění, transformace</div>
+<div><b>Interpretace</b>jednotky, mezní efekt, statistická vs. věcná významnost</div>
+</div>
+<div class="scroll"><table class="t stack"><thead><tr><th>Úloha</th><th>MATLAB</th><th>Poznámka</th></tr></thead><tbody>
+<tr><td data-l="Úloha">MNČ</td><td data-l="MATLAB"><code>b = X\y</code> · <code>[b,bint,r,rint,stats] = regress(y,X)</code> · <code>mdl = fitlm(X,y)</code></td><td data-l="Pozn.">regress chce sloupec jedniček v X, fitlm ho přidá sám</td></tr>
+<tr><td data-l="Úloha">Polynom, intervaly</td><td data-l="MATLAB"><code>[p,S] = polyfit(x,y,k)</code> · <code>[Y,D] = polyconf(p,x0,S)</code> · <code>predict(mdl,x0,'Prediction','observation')</code></td><td data-l="Pozn.">'curve' = pás spolehlivosti, 'observation' = predikční</td></tr>
+<tr><td data-l="Úloha">Rezidua</td><td data-l="MATLAB"><code>mdl.Residuals.Raw / .Standardized / .Studentized</code></td><td data-l="Pozn.">Standardized = interně, Studentized = externě</td></tr>
+<tr><td data-l="Úloha">Páka, vliv</td><td data-l="MATLAB"><code>mdl.Diagnostics.Leverage / .CooksDistance / .Dffits / .Dfbetas / .CovRatio</code> · <code>plotDiagnostics(mdl,'cookd')</code></td><td data-l="Pozn.">ručně <code>H = X/(X'*X)*X'</code>, <code>h = diag(H)</code></td></tr>
+<tr><td data-l="Úloha">Multikolinearita</td><td data-l="MATLAB"><code>VIF = diag(inv(corrcoef(X)))</code> · <code>cond(X)</code> · <code>ridge(y,X,k)</code> · <code>stepwiselm(X,y)</code></td><td data-l="Pozn.">X bez sloupce jedniček</td></tr>
+<tr><td data-l="Úloha">Autokorelace</td><td data-l="MATLAB"><code>[p,DW] = dwtest(mdl)</code> · <code>DW = sum(diff(e).^2)/sum(e.^2)</code> · <code>autocorr(e)</code></td><td data-l="Pozn.">BG ručně: pomocná regrese, <code>LM = n*R2</code>, <code>1-chi2cdf(LM,k)</code></td></tr>
+<tr><td data-l="Úloha">Heteroskedasticita, WLS, GLS</td><td data-l="MATLAB"><code>fitlm(X,y,'Weights',w)</code> · <code>lscov(X,y,w)</code> · <code>lscov(X,y,V)</code></td><td data-l="Pozn.">BP: regrese <code>e.^2</code> na X, <code>LM = n*R2</code>; HAC: <code>hac</code> (Econometrics Toolbox)</td></tr>
+<tr><td data-l="Úloha">Logit, probit</td><td data-l="MATLAB"><code>fitglm(T,'y ~ x1+x2','Distribution','binomial','Link','logit')</code> · <code>glmfit(X,y,'binomial','link','probit')</code></td><td data-l="Pozn.">AUC <code>perfcurve</code>, CV <code>cvpartition(y,'KFold',10)</code></td></tr>
+<tr><td data-l="Úloha">Nelineární</td><td data-l="MATLAB"><code>[b,R,J,CovB] = nlinfit(x,y,f,b0)</code> · <code>nlparci(b,R,'jacobian',J)</code> · <code>nlpredci(f,x0,b,R,'jacobian',J)</code> · <code>fitnlm</code></td><td data-l="Pozn.">f jako <code>@(b,x) x./(b(1)+b(2)*x.^2)</code></td></tr>
+<tr><td data-l="Úloha">Normalita</td><td data-l="MATLAB"><code>jbtest(e)</code> · <code>lillietest(e)</code> · <code>qqplot(e)</code></td><td data-l="Pozn.">H₀: normalita</td></tr>
+</tbody></table></div>
+</div></section>
+
+<style>
+.karty{background:#1d2bd8;color:#fff}
+.karty h2{font-size:clamp(28px,3.4vw,40px)}
+.karty .sub{color:#dfe2ff;margin:8px 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chips button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.chips button[aria-pressed=true]{background:#fff;color:#1d2bd8}
+.fcg{display:grid;grid-template-columns:minmax(0,820px) minmax(0,1fr);gap:20px 40px;align-items:start}
+.prog h3{font-size:20px;margin:0 0 10px}
+#prog>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px;margin-bottom:10px}
+.prog i{grid-column:1/-1;height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
+.prog i b{display:block;height:100%;background:#fff}
+@media(max-width:900px){.fcg{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);color:var(--ink);border-radius:8px;padding:clamp(20px,4vw,40px);min-height:300px;max-width:820px;display:flex;flex-direction:column;box-shadow:0 2px 0 #0f1785}
+.card .tp{font-size:13px;font-weight:600;color:var(--blue)}
+.card .q{font:600 clamp(21px,2.6vw,28px)/1.25 Spectral,serif;margin:10px 0 16px}
+.card .a{border-top:1px solid var(--line);padding-top:14px;font-size:16px}
+.card .a[hidden]{display:none}
+.fc-ui{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;max-width:820px}
+.fc-ui button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.fc-ui button.pri{background:#fff;color:#1d2bd8}
+.fc-ui .ct{margin-left:auto;font-size:14px;color:#dfe2ff;white-space:nowrap}
+#bank{display:none}
+</style>
+<section class="band karty" id="karty"><div class="wrap">
+<h2>Kartičky na procvičení</h2>
+<p class="sub">Přečti otázku, odpověz nahlas, pak si odpověď odkryj. Kartičky označené „Umím“ si stránka pamatuje v tomto prohlížeči.</p>
+<div class="chips" id="chips"></div>
+<div class="fcg"><div>
+<div class="card" aria-live="polite"><div class="tp" id="ctp"></div><div class="q" id="cq"></div><div class="a" id="ca" hidden></div></div>
+<div class="fc-ui">
+<button id="bPrev">← Předchozí</button>
+<button id="bShow" class="pri">Ukázat odpověď</button>
+<button id="bKnow">Umím ✓</button>
+<button id="bNext">Další →</button>
+<button id="bMix">Zamíchat</button>
+<span class="ct" id="cct"></span>
+</div></div>
+<div class="prog"><h3>Co už umíš</h3><div id="prog"></div></div>
+</div>
+
+<div id="bank">
+<div data-t="MNČ"><p>Proč se v MNČ umocňují rezidua na druhou?</p><div>Prostý součet reziduí se ruší (u modelu s interceptem je vždy 0). Čtverec je nezáporný, hladký a konvexní, takže dává jednoznačné explicitní řešení. Nevýhoda: velké odchylky váží kvadraticky, MNČ je citlivá na odlehlé body.</div></div>
+<div data-t="MNČ"><p>Proč přímka MNČ s interceptem prochází bodem (x̄, ȳ)?</p><div>První normální rovnice \(\sum(y_i-b_1-b_2x_i)=0\) dává \(b_1=\bar y-b_2\bar x\), tedy \(\hat y(\bar x)=\bar y\).</div></div>
+<div data-t="MNČ"><p>Proč regrese X na Y není převrácená regrese Y na X?</p><div>Minimalizují jiné odchylky (svislé vs. vodorovné). Součin směrnic je \(r^2\), přímky splývají jen při |r| = 1, při r = 0 jsou kolmé.</div></div>
+<div data-t="MNČ"><p>Proč je kvadratický model stále lineární regresní model?</p><div>Je lineární v parametrech β; \(x^2\) je jen další sloupec matice X. Odhaduje se běžnou MNČ.</div></div>
+<div data-t="G–M"><p>Co říká Gaussova–Markovova věta a jaké má předpoklady?</p><div>Při linearitě, plné hodnosti X, \(E(\varepsilon|X)=0\) a \(\operatorname{Var}\varepsilon=\sigma^2I\) je MNČ nejlepší lineární nestranný odhad (BLUE): \(\operatorname{var}\tilde b-\operatorname{var}b\succeq0\) pro každý lineární nestranný \(\tilde b\). Normalitu nepotřebuje.</div></div>
+<div data-t="G–M"><p>Odvoďte nestrannost a kovarianční matici b.</p><div>\(b=\beta+(X^\top X)^{-1}X^\top\varepsilon\Rightarrow E b=\beta\); \(\operatorname{var}b=(X^\top X)^{-1}X^\top\sigma^2IX(X^\top X)^{-1}=\sigma^2(X^\top X)^{-1}\).</div></div>
+<div data-t="G–M"><p>Proč dělíme RSS číslem n − p, ne n?</p><div>\(e=M\varepsilon\), \(E(\mathrm{RSS})=\sigma^2\operatorname{tr}M=\sigma^2(n-p)\). Odhadem p parametrů ztratíme p stupňů volnosti. RSS/n podhodnocuje o \(p\sigma^2/n\) (v úloze 1: −0,24).</div></div>
+<div data-t="G–M"><p>K čemu je potřeba normalita chyb?</p><div>Pro přesná rozdělení v malém výběru: \(b\sim N\), \(\mathrm{RSS}/\sigma^2\sim\chi^2_{n-p}\), nezávislost b a s² → přesné t a F testy a intervaly. Bez ní platí asymptoticky (CLT).</div></div>
+<div data-t="G–M"><p>Vlastnosti projekční matice H?</p><div>\(H=X(X^\top X)^{-1}X^\top\), symetrická, idempotentní, \(\operatorname{tr}H=\operatorname{rank}H=p\), \(HX=X\), \(\hat y=Hy\), \(0\le h_{ii}\le1\), průměr \(p/n\). Je to ortogonální projekce do sloupcového prostoru X.</div></div>
+<div data-t="G–M"><p>Rozdíl mezi intervalem spolehlivosti a predikčním intervalem?</p><div>První popisuje nejistotu střední hodnoty \(E(Y|x_0)\): \(s\sqrt{x_0^\top Vx_0}\). Predikční přidává rozptyl nové chyby: \(s\sqrt{1+x_0^\top Vx_0}\), je proto vždy širší.</div></div>
+<div data-t="G–M"><p>Proč je QR rozklad lepší než explicitní (X′X)⁻¹?</p><div>Tvorba X′X zhruba umocní číslo podmíněnosti a zesílí zaokrouhlovací chyby. QR: \(X=QR\), řeší se trojúhelníková soustava \(Rb=Q^\top y\). MATLAB <code>X\y</code>.</div></div>
+<div data-t="G–M"><p>Co testuje celkový F-test a jak souvisí s R²?</p><div>\(H_0:\beta_1=\dots=\beta_k=0\) (bez konstanty). \(F=\frac{R^2}{1-R^2}\cdot\frac{n-p}{p-1}\sim F(p-1,n-p)\). Neříká, který regresor je významný.</div></div>
+<div data-t="Diagnostika"><p>Outlier, pákový bod, vlivný bod: rozdíl?</p><div>Outlier má velké reziduum (neobvyklé y). Páka má neobvyklé x (velké \(h_{ii}\)). Vlivný bod po vynechání výrazně změní odhad; vzniká kombinací obojího.</div></div>
+<div data-t="Diagnostika"><p>Interně vs. externě studentizovaná rezidua?</p><div>Interně (standardizovaná) používá s z celého modelu; externě (jackknife) \(s_{(-i)}\) bez i-tého bodu, má přesně \(t(n-p-1)\) a outlier si nezvětší vlastní jmenovatel.</div></div>
+<div data-t="Diagnostika"><p>Jak se počítá a interpretuje Cookova vzdálenost?</p><div>\(D_i=\frac{r_i^2}{p}\frac{h_{ii}}{1-h_{ii}}\): posun celého vektoru b (resp. ŷ) po vynechání bodu. Podezření nad 4/n, vážně nad 1 (≈ \(F_{0,5}(p,n-p)\)).</div></div>
+<div data-t="Diagnostika"><p>Cook, DFFITS, DFBETAS, COVRATIO: co která měří?</p><div>Cook: vliv na všechny parametry najednou. DFFITS: vliv na predikci \(\hat y_i\) (i na s). DFBETAS: vliv na každý \(b_j\) zvlášť. COVRATIO: vliv na přesnost (kovarianční matici).</div></div>
+<div data-t="Multikolinearita"><p>Co je VIF a jak se počítá?</p><div>\(\mathrm{VIF}_j=1/(1-R_j^2)\), \(R_j^2\) z regrese \(x_j\) na ostatní regresory; je to j-tý diagonální prvek inverzní korelační matice. Hranice 10. SE roste √VIF-krát.</div></div>
+<div data-t="Multikolinearita"><p>Proč jsou x₁ a x₃ v úloze 2 neprůkazné, i když model je významný?</p><div>r = 0,99, VIF ≈ 50 nafoukne SE jednotlivých koeficientů. Společný účinek je ale odhadnutý dobře (F = 287, R² = 0,88; součet 1,57 + 1,77 ≈ 3,3 vs. pravých 3).</div></div>
+<div data-t="Multikolinearita"><p>Co dělá hřebenová regrese a proč může být lepší než OLS?</p><div>\(b_\delta=(X^\top X+\delta I)^{-1}X^\top y\) zlepší podmíněnost a sníží rozptyl za cenu vychýlení. Pro vhodné δ má menší MSE = var + bias².</div></div>
+<div data-t="Multikolinearita"><p>Vynechání důležité vs. přidání nadbytečné proměnné?</p><div>Vynechání důležité: odhady jsou vychýlené. Přidání nadbytečné: zůstávají nestranné, ale mají větší rozptyl (a hrozí kolinearita).</div></div>
+<div data-t="GLS a chyby"><p>Co způsobí heteroskedasticita nebo autokorelace v OLS?</p><div>Odhady zůstávají nestranné (a konzistentní), ale nejsou BLUE a běžné SE \(s^2(X^\top X)^{-1}\) jsou špatně → t, F testy a intervaly neplatí. Při kladné autokorelaci jsou SE podhodnocené.</div></div>
+<div data-t="GLS a chyby"><p>Napište GLS odhad a jak vznikne.</p><div>Najdeme P s \(P^\top P=\Sigma^{-1}\), transformujeme \(Py=PX\beta+P\varepsilon\), kde \(\operatorname{Var}P\varepsilon=\sigma^2I\). OLS na transformovaných datech: \(b=(X^\top\Sigma^{-1}X)^{-1}X^\top\Sigma^{-1}y\), je BLUE.</div></div>
+<div data-t="GLS a chyby"><p>Jak interpretovat Durbin–Watson d = 1,42?</p><div>\(d\approx2(1-\hat\rho)\Rightarrow\hat\rho\approx0{,}29\), kladná autokorelace. Rozhodnout tabulkami \(d_L,d_U\); spolehlivěji Breusch–Godfrey (v úloze p = 0,0017).</div></div>
+<div data-t="GLS a chyby"><p>Prais–Winsten vs. Cochrane–Orcutt?</p><div>Obě odečtou ρ-násobek předchozího pozorování od y i všech sloupců X (intercept → 1−ρ). PW zachová 1. pozorování vynásobené \(\sqrt{1-\rho^2}\), C–O ho vynechá. ρ se odhaduje iterativně.</div></div>
+<div data-t="GLS a chyby"><p>Jak fungují testy Breusch–Pagan a White?</p><div>Pomocná regrese \(e_i^2\) na regresory (White navíc čtverce a součiny), \(LM=nR^2\sim\chi^2\). H₀ homoskedasticita.</div></div>
+<div data-t="GLS a chyby"><p>Jaké váhy má WLS?</p><div>\(w_i=1/\sigma_i^2\) v kritériu; data (y i všechny sloupce včetně jedniček) se násobí \(1/\sigma_i\). Při odhadnutých vahách jde o FGLS.</div></div>
+<div data-t="Logit, probit"><p>Proč nepoužít OLS (LPM) pro binární y? Kdy přesto ano?</p><div>Predikce mimo [0, 1], heteroskedasticita \(\pi(1-\pi)\), nenormální chyby. Přesto je jednoduchá a ve středním pásmu pravděpodobností dobrá aproximace mezních efektů.</div></div>
+<div data-t="Logit, probit"><p>Jak interpretovat koeficienty LPM, logitu a probitu?</p><div>LPM: změna pravděpodobnosti. Logit: změna log-šance, \(e^{\beta}\) = poměr šancí, mezní efekt \(\beta\pi(1-\pi)\). Probit: změna z-skóre latentní proměnné, mezní efekt \(\varphi(x^\top\beta)\beta\).</div></div>
+<div data-t="Logit, probit"><p>Proč nelze přímo srovnat koeficienty logitu a probitu?</p><div>Jiná škála chyby: rozptyl logistického \(\pi^2/3\), normálního 1. Logit ≈ 1,6–1,8 × probit (v úloze 1,63–1,66). Srovnávají se AME nebo predikce.</div></div>
+<div data-t="Logit, probit"><p>Co je LR test v logitu a kolik vyšel v úloze 3?</p><div>\(LR=2(\ell_1-\ell_0)\sim\chi^2_{k-1}\), H₀: všechny koeficienty kromě konstanty jsou 0. Logit 21,85, probit 22,09, 3 st. v., p &lt; 0,001.</div></div>
+<div data-t="Logit, probit"><p>Co je AUC a co znamená 0,64?</p><div>Pravděpodobnost, že náhodně vybraný přijatý dostane vyšší p̂ než nepřijatý. 0,5 náhoda, 1 dokonalé; 0,64 = slabé rozlišení. Nezávisí na prahu.</div></div>
+<div data-t="Nelineární"><p>Popište Gaussovu–Newtonovu a Levenbergovu–Marquardtovu metodu.</p><div>G–N: linearizace \(f\) kolem \(b^{(k)}\), krok \((J^\top J)^{-1}J^\top r\). L–M: \((J^\top J+\lambda I)\Delta=J^\top r\); malé λ ≈ G–N, velké ≈ největší spád, stabilnější při špatné podmíněnosti nebo vzdáleném startu.</div></div>
+<div data-t="Nelineární"><p>Proč zkoušet více počátečních hodnot?</p><div>S(β) může mít lokální minima a iterace nemusí konvergovat. Vybere se nejmenší RSS; v úloze 4 vedlo 200/200 startů k témuž minimu.</div></div>
+<div data-t="Nelineární"><p>Proč je linearizace x/y = β₁ + β₂x² horší než NMNČ?</p><div>Transformace mění strukturu chyb: aditivní chyba v y se do x/y přenese nelineárně a nestejně. MNČ na transformovaných datech minimalizuje jiné reziduum.</div></div>
+<div data-t="Nelineární"><p>Jak se spočítá SE parametrů v nelineární regresi?</p><div>\(\widehat{\operatorname{Cov}}b\approx s^2(J^\top J)^{-1}\), \(s^2=\mathrm{RSS}/(n-p)\); interval \(b_j\pm t_{1-\alpha/2}(n-p)\mathrm{SE}_j\). Jen asymptotická aproximace přes linearizaci.</div></div>
+<div data-t="Nelineární"><p>Jak najít maximum křivky y = x/(β₁ + β₂x²)?</p><div>\(f'(x)=\frac{\beta_1-\beta_2x^2}{(\beta_1+\beta_2x^2)^2}=0\Rightarrow x^*=\sqrt{\beta_1/\beta_2}\approx1{,}42\), \(y_{\max}=\frac1{2\sqrt{\beta_1\beta_2}}\approx0{,}354\).</div></div>
+</div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const f2=v=>(Math.abs(v)<0.005?0:v).toFixed(2).replace('.',',').replace('-','−');
+const f3=v=>v.toFixed(3).replace('.',',').replace('-','−');
+/* ---------- regression lab ---------- */
+const XS=[1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+const NZ=[0.6,-0.9,0.4,1.1,-0.5,0.2,-1.2,0.8,-0.3,0.9,-0.7,0.3,-0.4,0.5];
+const base=XS.map((x,i)=>({x,y:2+0.8*x+NZ[i]}));
+const PRE=[{x:7.5,y:8.2},{x:7.5,y:15.5},{x:19,y:17.2},{x:19,y:5.5}];
+const P={...PRE[0]};
+const svg=document.getElementById('pl');
+const fit=a=>{const n=a.length,mx=a.reduce((s,p)=>s+p.x,0)/n,my=a.reduce((s,p)=>s+p.y,0)/n;let sxx=0,sxy=0,syy=0;a.forEach(p=>{sxx+=(p.x-mx)**2;sxy+=(p.x-mx)*(p.y-my);syy+=(p.y-my)**2});const b2=sxy/sxx,b1=my-b2*mx;let rss=0;a.forEach(p=>{rss+=(p.y-b1-b2*p.x)**2});return{n,mx,sxx,b1,b2,rss,r2:1-rss/syy}};
+const M={l:40,r:14,t:14,b:34};
+let W=0,H=0;
+const sx=x=>M.l+x/20*(W-M.l-M.r), sy=y=>H-M.b-y/20*(H-M.t-M.b);
+const draw=()=>{
+ W=svg.clientWidth;H=svg.clientHeight;if(!W)return;
+ const all=base.concat([P]),F=fit(all),G=fit(base);
+ let g='';
+ for(let v=0;v<=20;v+=5){g+=`<line x1="${sx(v)}" x2="${sx(v)}" y1="${M.t}" y2="${H-M.b}" stroke="var(--line)"/><line x1="${M.l}" x2="${W-M.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${sx(v)}" y="${H-M.b+20}" text-anchor="middle" font-size="13" fill="var(--mut)">${v}</text><text x="${M.l-8}" y="${sy(v)+4}" text-anchor="end" font-size="13" fill="var(--mut)">${v}</text>`}
+ const ln=(f,st)=>{const y0=f.b1,y1=f.b1+20*f.b2;return `<line x1="${sx(0)}" y1="${sy(y0)}" x2="${sx(20)}" y2="${sy(y1)}" ${st}/>`};
+ g+=`<clipPath id="cp"><rect x="${M.l}" y="${M.t}" width="${W-M.l-M.r}" height="${H-M.t-M.b}"/></clipPath><g clip-path="url(#cp)">`+ln(G,'stroke="var(--mut)" stroke-width="2" stroke-dasharray="6 5"')+ln(F,'stroke="var(--blue)" stroke-width="3"')+`</g>`;
+ base.forEach(p=>{g+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="5" fill="var(--ink)" opacity=".75"/>`});
+ const yh=F.b1+F.b2*P.x;
+ g+=`<line x1="${sx(P.x)}" x2="${sx(P.x)}" y1="${sy(P.y)}" y2="${sy(yh)}" stroke="var(--red)" stroke-width="2" stroke-dasharray="3 3"/>`;
+ g+=`<circle cx="${sx(P.x)}" cy="${sy(P.y)}" r="16" fill="var(--red)" opacity=".15"/><circle cx="${sx(P.x)}" cy="${sy(P.y)}" r="9" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>`;
+ svg.innerHTML=g;
+ const n=F.n,p=2,s=Math.sqrt(F.rss/(n-p)),h=1/n+(P.x-F.mx)**2/F.sxx,e=P.y-yh,r=e/(s*Math.sqrt(1-h));
+ const t=r*Math.sqrt((n-p-1)/Math.max(n-p-r*r,1e-9)),D=r*r/p*h/(1-h);
+ const hT=2*p/n,dT=4/n,tT=2.18;
+ const rows=[
+  ['Úsek b₁ (s bodem / bez)',f2(F.b1)+' / '+f2(G.b1),'pravý 2,00',Math.abs(F.b1-G.b1)>0.3],
+  ['Směrnice b₂ (s bodem / bez)',f2(F.b2)+' / '+f2(G.b2),'pravá 0,80',Math.abs(F.b2-G.b2)>0.1],
+  ['R² se všemi body',f2(F.r2),'',false],
+  ['Páka hᵢᵢ',f3(h),'2p/n = '+f3(hT),h>hT],
+  ['Reziduum eᵢ',f2(e),'',false],
+  ['Interně stud. rᵢ',f2(r),'',Math.abs(r)>2],
+  ['Externě stud. tᵢ',f2(t),'t₀,₉₇₅(12) ≈ 2,18',Math.abs(t)>tT],
+  ['Cookova Dᵢ',f3(D),'4/n = '+f3(dT)+' · 1',D>dT]];
+ document.getElementById('ro').innerHTML=rows.map(r=>`<tr class="${r[3]?'hot':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+ const out=Math.abs(t)>tT,lev=h>hT,inf=D>dT;
+ let v;
+ if(D>1)v='Silně vlivný bod (D > 1): sám otočí přímku. Typicky kombinace velké páky a velkého rezidua.';
+ else if(out&&!lev)v='Odlehlé pozorování v y: velké tᵢ, ale malá páka. Přímku jen posune nahoru či dolů (změní b₁), směrnici skoro nezmění'+(inf?'; proto je Cook jen mírně nad 4/n.':'.');
+ else if(lev&&!inf)v='Pákový bod bez vlivu: leží daleko v x, ale na trendu, takže přímku nemění. Vysoká páka ≠ vliv.';
+ else if(inf)v='Vlivný bod: Cook nad 4/n. Porovnej modrou a čárkovanou přímku.';
+ else v='Běžný bod: malá páka, malé reziduum, žádný vliv.';
+ document.getElementById('vd').textContent=v;
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const toData=ev=>{const b=svg.getBoundingClientRect();const x=(ev.clientX-b.left-M.l)/(W-M.l-M.r)*20,y=(H-M.b-(ev.clientY-b.top))/(H-M.t-M.b)*20;return{x:Math.min(19.6,Math.max(0.4,x)),y:Math.min(19.6,Math.max(0.4,y))}};
+let drag=false;
+const setPressed=i=>document.querySelectorAll('#pr button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+svg.addEventListener('pointerdown',ev=>{drag=true;svg.setPointerCapture(ev.pointerId);Object.assign(P,toData(ev));setPressed(-1);draw()});
+svg.addEventListener('pointermove',ev=>{if(!drag)return;Object.assign(P,toData(ev));draw()});
+svg.addEventListener('pointerup',()=>{drag=false});
+svg.addEventListener('pointercancel',()=>{drag=false});
+document.getElementById('pr').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.p;Object.assign(P,PRE[i]);setPressed(i);draw()});
+
+/* ---------- flashcards ---------- */
+const bank=[...document.querySelectorAll('#bank>div')].map((d,i)=>({id:i,t:d.dataset.t,q:d.children[0].innerHTML,a:d.children[1].innerHTML}));
+const topics=['Vše',...new Set(bank.map(c=>c.t))];
+let known=new Set();
+try{known=new Set(JSON.parse(localStorage.getItem('mme-known')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('mme-known',JSON.stringify([...known]))}catch(e){}};
+let topic='Vše',order=bank.map(c=>c.id),pos=0;
+const list=()=>order.filter(id=>topic==='Vše'||bank[id].t===topic);
+const chips=document.getElementById('chips');
+chips.innerHTML=topics.map(t=>`<button aria-pressed="${t==='Vše'}">${t}</button>`).join('');
+chips.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;topic=b.textContent;pos=0;chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show()});
+const cq=document.getElementById('cq'),ca=document.getElementById('ca'),ctp=document.getElementById('ctp'),cct=document.getElementById('cct'),bShow=document.getElementById('bShow'),bKnow=document.getElementById('bKnow');
+const show=()=>{const L=list();if(!L.length)return;pos=(pos+L.length)%L.length;const c=bank[L[pos]];ctp.textContent=c.t;cq.innerHTML=c.q;ca.innerHTML=c.a;ca.hidden=true;bShow.textContent='Ukázat odpověď';bKnow.textContent=known.has(c.id)?'Umím ✓ (zrušit)':'Umím ✓';const k=L.filter(id=>known.has(id)).length;cct.textContent=`${pos+1} / ${L.length} · umíš ${k}`;document.getElementById('prog').innerHTML=topics.slice(1).map(t=>{const a=bank.filter(c=>c.t===t),kk=a.filter(c=>known.has(c.id)).length;return `<div><span>${t}</span><span>${kk} / ${a.length}</span><i><b style="width:${Math.round(kk/a.length*100)}%"></b></i></div>`}).join('')};
+bShow.addEventListener('click',()=>{ca.hidden=!ca.hidden;bShow.textContent=ca.hidden?'Ukázat odpověď':'Skrýt odpověď'});
+document.getElementById('bNext').addEventListener('click',()=>{pos++;show()});
+document.getElementById('bPrev').addEventListener('click',()=>{pos--;show()});
+bKnow.addEventListener('click',()=>{const id=list()[pos];known.has(id)?known.delete(id):known.add(id);save();pos++;show()});
+document.getElementById('bMix').addEventListener('click',()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}pos=0;show()});
+document.addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea'))return;const r=document.getElementById('karty').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)return;if(ev.key==='ArrowRight'){pos++;show()}else if(ev.key==='ArrowLeft'){pos--;show()}});
+show();
+if(window.renderMathInElement){renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
+bank.forEach((c,i)=>{const d=document.querySelectorAll('#bank>div')[i];c.q=d.children[0].innerHTML;c.a=d.children[1].innerHTML});
+show();
+}
+</script>
+</body>
+</html>
